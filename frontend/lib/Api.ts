@@ -1,7 +1,6 @@
-const API_URL =
-  typeof window !== "undefined"
-    ? `https://${window.location.hostname.replace(/^3000-/, "8000-")}`
-    : "http://127.0.0.1:8000";
+const API_URL = 
+  process.env.NEXT_PUBLIC_API_URL || 
+  "https://llt-bullseye-fx.onrender.com";
 
 function getToken() {
   if (typeof window === "undefined") {
@@ -34,5 +33,5 @@ export async function getTrades() {
 }
 
 export async function getDashboardStats() {
-  return apiFetch('/dashboard/stats');
+  return apiFetch('/public/stats');
 }
