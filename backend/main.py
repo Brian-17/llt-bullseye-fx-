@@ -14,7 +14,7 @@ def public_stats():
 @app.get("/hfm/manual/public")
 def push_page():
     b = store["balance"]
-    html = f"""<html><body style="background:white;color:black;padding:20px;font-family:sans-serif">
+    html = f"""<html><body style="background:white;color:white;padding:20px;font-family:sans-serif">
     <h2>Push Balance</h2>
     <p>Live balance: <b>{b}</b></p>
     <input id='b' value='{b}' style="padding:10px;font-size:18px;width:120px">
