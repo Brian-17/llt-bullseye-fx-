@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 app = FastAPI()
-store = {"balance": 0.14}
+store = {"balance": 20}
 
 @app.get("/")
 def root():
