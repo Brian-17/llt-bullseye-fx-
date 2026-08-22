@@ -1,36 +1,50 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse
+import json, pathlib
 
-app = FastAPI()
+app = FastAPI(title="Bullseye FX")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+# Store balance in file so it persists
+BAL_FILE = pathlib.Path("/tmp/latest_balance.json")
+BAL_FILE.write_text(json.dumps({"balance": 0.14})) if not BAL_FILE.exists() else None
+
+def get_bal():
+    try:
+        return json.loads(BAL_FILE.read_text()).get("balance", 0.14)
+    except:
+        return 0.14
+
+@app.get("/")
+def root():
+    return {"status": "live", "url": "https://1lt-bullseye-fx.onrender.com", "docs": "/docs", "stats": "/public/stats"}
 
 @app.get("/dashboard/stats")
 def dashboard_stats():
-    return {"balance": 1000, "win_rate": 72, "open_trades": 3, "recent_trades": [{"pair": "EURUSD", "result": "WIN", "pips": 20}]}
-# ===== PUBLIC BYPASS FOR DEMO - NO AUTH =====
+    bal = get_bal()
+    return {"balance": bal, "win_rate": 72, "open_trades": 3, "recent_trades": [{"pair": "EURUSD", "result": "WIN", "pips": 20}]}
+
 @app.get("/public/stats")
 def public_stats():
-    return {"balance": 0.14, "account": "54997480", "profit": 0.14, "source": "HFM Manual"}
+    bal = get_bal()
+    return {"balance": bal, "account": "54997480", "profit": bal, "source": "HFM Manual"}
 
 @app.get("/hfm/manual/public")
 def hfm_manual_public():
-    from fastapi.responses import HTMLResponse
-    return HTMLResponse("""
-    <html><body style="font-family:sans-serif;padding:20px">
-    <h2>Bullseye - Manual HFM Push (PUBLIC)</h2>
+    return HTMLResponse(f"""
+    <html><body style="font-family:sans-serif;padding:20px;max-width:500px;margin:auto">
+    <h2>🎯 Bullseye - Push HFM Balance</h2>
+    <p>Current Live: <b>${get_bal()}</b></p>
     <form onsubmit="pushBal(event)">
-    Balance: <input id="bal" value="0.14" type="number" step="0.01">
-    <button>PUSH $0.14 LIVE</button>
+    New Balance: <input id="bal" value="{get_bal()}" type="number" step="0.01" style="padding:8px;width:120px">
+    <button style="padding:8px 15px;background:#6c5ce7;color:white;border:none;border-radius:5px">PUSH LIVE</button>
     </form>
-    <p><a href='/public/stats' target='_blank'>View Stats</a> | <a href='/docs' target='_blank'>Docs</a></p>
+    <p><a href='/public/stats' target='_blank'>View /public/stats</a> | <a href='/dashboard/stats' target='_blank'>View /dashboard/stats</a> | <a href='/docs'>Docs</a></p>
     <script>
-    async function pushBal(e){
-      e.preventDefault();
-      const bal=document.getElementById('bal').value;
-      await fetch('/hfm/push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({balance:parseFloat(bal)})});
-      alert('Pushed '+bal);
-      location.href='/public/stats';
-    }
+    async function pushBal(e){{e.preventDefault();const bal=document.getElementById('bal').value;
+      const r=await fetch('/hfm/push',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{balance:parseFloat(bal)}})}});
+      const j=await r.json();alert('Pushed $'+j.balance+' LIVE!');location.href='/public/stats';}}
     </script>
     </body></html>
     """)
@@ -38,10 +52,5 @@ def hfm_manual_public():
 @app.post("/hfm/push")
 def hfm_push(data: dict):
     bal = data.get("balance", 0.14)
-    try:
-        from .hfm import save_balance
-        save_balance(bal)
-    except:
-        import json, pathlib
-        pathlib.Path("/tmp/latest_balance.json").write_text(json.dumps({"balance": bal}))
-    return {"status": "ok", "balance": bal}
+    BAL_FILE.write_text(json.dumps({"balance": bal}))
+    return {"status": "ok", "balance": bal, "account": "54997480"}
