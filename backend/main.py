@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
+
 app = FastAPI()
 store = {"balance": 20}
 
@@ -13,7 +14,8 @@ def stats():
 
 @app.get("/hfm/manual/public")
 def push_page():
-    return HTMLResponse(f'<input id=b value=20><button onclick="fetch(\\'/hfm/push\\',{{method:\\'POST\\',headers:{{\\'Content-Type\\':\\'application/json\\'}},body:JSON.stringify({{balance:parseFloat(b.value)}})}}).then(r=>r.json()).then(j=>alert(j.balance))">PUSH 20</button>')
+    html = """<input id=b value=20><button onclick="fetch('/hfm/push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({balance:parseFloat(b.value)})}).then(r=>r.json()).then(j=>alert(j.balance))">PUSH 20</button>"""
+    return HTMLResponse(html)
 
 @app.post("/hfm/push")
 def push(d: dict):
